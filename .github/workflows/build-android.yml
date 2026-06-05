@@ -26,31 +26,26 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: 🤖 Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: 📥 Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: 🔧 Install EAS CLI
-        run: npm install -g eas-cli
+      - name: 🏗️ Generate Android project
+        run: npx expo prebuild --platform android --no-install
 
-      - name: 🔑 Setup EAS
-        run: eas whoami || true
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: 🔑 Make gradlew executable
+        run: chmod +x android/gradlew
 
       - name: 🚀 Build APK
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          eas build \
-            --platform android \
-            --profile preview \
-            --non-interactive \
-            --wait \
-            --output ./cleaner-pro.apk
+          cd android
+          ./gradlew assembleRelease --no-daemon
 
       - name: 📤 Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: cleaner-pro-apk
-          path: ./cleaner-pro.apk
+          path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
