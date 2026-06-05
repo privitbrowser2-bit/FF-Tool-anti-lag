@@ -26,26 +26,40 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 🤖 Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: 📥 Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: 🏗️ Generate Android project
-        run: npx expo prebuild --platform android --no-install
-
-      - name: 🔑 Make gradlew executable
-        run: chmod +x android/gradlew
+      - name: 🔧 Install EAS CLI
+        run: npm install -g eas-cli
 
       - name: 🚀 Build APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          cd android
-          ./gradlew assembleRelease --no-daemon
+          eas build \
+            --platform android \
+            --profile preview \
+            --non-interactive \
+            --wait
+
+      - name: 📥 Download APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          mkdir -p ./build
+          eas build:list --platform android --status finished --limit 1 --json > build_info.json
+          BUILD_URL=$(cat build_info.json | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+          if [ -n "$BUILD_URL" ]; then
+            curl -L "$BUILD_URL" -o ./build/cleaner-pro.apk
+            echo "✅ APK downloaded"
+          else
+            echo "⚠️ Could not get APK URL"
+          fi
 
       - name: 📤 Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: cleaner-pro-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: ./build/cleaner-pro.apk
+          if-no-files-found: warn
           retention-days: 30

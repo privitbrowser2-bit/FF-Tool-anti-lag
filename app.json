@@ -30,21 +30,10 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "android_app_id": "ca-app-pub-6718038985057828~3801271527"
-        }
-      ]
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
-    },
-    "extra": {
-      "eas": {
-        "projectId": "YOUR_EAS_PROJECT_ID"
-      }
     }
   }
 }
