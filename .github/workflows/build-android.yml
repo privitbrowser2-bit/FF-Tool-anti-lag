@@ -29,37 +29,20 @@ jobs:
       - name: 📥 Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: 🔧 Install EAS CLI
-        run: npm install -g eas-cli
+      - name: 🏗️ Generate Android folder
+        run: npx expo prebuild --platform android --no-install
 
-      - name: 🚀 Build APK
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: |
-          eas build \
-            --platform android \
-            --profile preview \
-            --non-interactive \
-            --wait
+      - name: 🔑 Make gradlew executable
+        run: chmod +x android/gradlew
 
-      - name: 📥 Download APK
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: 🚀 Build APK with Gradle
         run: |
-          mkdir -p ./build
-          eas build:list --platform android --status finished --limit 1 --json > build_info.json
-          BUILD_URL=$(cat build_info.json | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
-          if [ -n "$BUILD_URL" ]; then
-            curl -L "$BUILD_URL" -o ./build/cleaner-pro.apk
-            echo "✅ APK downloaded"
-          else
-            echo "⚠️ Could not get APK URL"
-          fi
+          cd android
+          ./gradlew assembleRelease --no-daemon -x lint
 
       - name: 📤 Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: cleaner-pro-apk
-          path: ./build/cleaner-pro.apk
-          if-no-files-found: warn
+          path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
